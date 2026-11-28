@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { messagesFromRows } from "../src/lib/roble/messages.ts";
+import { unreadThreadMessageIds, messagesFromRows } from "../src/lib/roble/messages.ts";
 
 test("mensajes de Roble solo incluyen participantes y remitentes verificados", () => {
   const actual = messagesFromRows([
@@ -11,4 +11,16 @@ test("mensajes de Roble solo incluyen participantes y remitentes verificados", (
     { _id: "d", _owner: "friend", fromUserId: "friend", toUserId: "other", text: "Ajeno" },
   ], "me");
   assert.deepEqual(actual.map(item => item.id), ["a", "b"]);
+});
+
+
+test("unreadThreadMessageIds only returns genuine unread messages addressed to the viewer", () => {
+  const rows = [
+    { _id: "1", _owner: "b", fromUserId: "b", toUserId: "a", read: false },
+    { _id: "2", _owner: "b", fromUserId: "b", toUserId: "a", read: true },
+    { _id: "3", _owner: "c", fromUserId: "b", toUserId: "a", read: false },
+    { _id: "4", _owner: "b", fromUserId: "b", toUserId: "c", read: false },
+  ];
+  assert.deepEqual(unreadThreadMessageIds(rows, "a", "b"), ["1"]);
+  assert.deepEqual(unreadThreadMessageIds(rows, "a", "a"), []);
 });

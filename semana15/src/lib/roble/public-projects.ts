@@ -52,6 +52,52 @@ export function publishedProjectDetailFromRows(projectValue: unknown, taskValues
   };
 }
 
+export type PublishedExploreProject = PublishedProject & {
+  createdAt: string;
+  teamDeadline: string;
+  roles: { name: string; needed: number; accepted: number }[];
+  hasOpenTasks: boolean;
+};
+
+function deadlineOpen(value: string, now: Date): boolean {
+  if (!value) return true;
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00`) : new Date(value);
+  if (Number.isNaN(date.getTime())) return true;
+  return now.getTime() < new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).getTime();
+}
+
+export function publishedExploreFromRows(projectValues: unknown[], taskValues: unknown[], now = new Date()): PublishedExploreProject[] {
+  const projects = projectValues.flatMap(item => {
+    const row = record(item);
+    if (!row) return [];
+    const project = publishedProjectsFromResponse([row])[0];
+    if (!project) return [];
+    const roles = object(row.teamRoles), accepted = object(row.acceptedRoleCounts);
+    return [{ ...project, createdAt: text(row.createdAt), teamDeadline: text(row.teamDeadline),
+      roles: Object.entries(roles).flatMap(([name, value]) => count(value) > 0
+        ? [{ name, needed: count(value), accepted: count(accepted[name]) }] : []),
+      hasOpenTasks: false, ownerUserId: text(row._owner) }];
+  });
+  const byId = new Map(projects.map(project => [project.id, project]));
+  for (const item of taskValues) {
+    const task = record(item);
+    if (!task) continue;
+    const project = byId.get(text(task.projectId));
+    if (!project || !project.ownerUserId || text(task._owner) !== project.ownerUserId) continue;
+    if (text(task.visibility) === "team" || text(task.status) === "completed" || text(task.status) === "in_progress") continue;
+    if (count(task.acceptedCount) >= (count(task.requiredCount) || 1) || !deadlineOpen(text(task.deadline), now)) continue;
+    project.hasOpenTasks = true;
+  }
+  return projects.map(({ ownerUserId: _ownerUserId, ...project }) => { void _ownerUserId; return project; });
+}
+
+export async function readPublishedExploreProjects(config: RobleAuthConfig, accessToken: string): Promise<PublishedExploreProject[]> {
+  const rows = await readRobleRows(config, accessToken, "projects", { isDraft: "false", audience: "Toda la comunidad" });
+  if (!rows.length) return [];
+  const tasks = await readRobleRows(config, accessToken, "project_tasks");
+  return publishedExploreFromRows(rows, tasks);
+}
+
 export async function readPublishedProjects(config: RobleAuthConfig, accessToken: string): Promise<PublishedProject[]> {
   const rows = await readRobleRows(config, accessToken, "projects", { isDraft: "false", audience: "Toda la comunidad" });
   return publishedProjectsFromResponse(rows);

@@ -5,7 +5,7 @@ type Row = Record<string, unknown>;
 export type ProjectWriteInput = {
   name: string; description: string; categories: string[]; audience: "Solo yo" | "Toda la comunidad";
   duration: string; teamRoles: Record<string, number>; teamDeadline: string;
-  tasks: { id: string; title: string; description: string; requiredCount: number; deadline: string }[];
+  tasks: { id: string; title: string; description: string; requiredCount: number; deadline: string; visibility: "public" | "team" }[];
   publish: boolean;
 };
 
@@ -50,11 +50,12 @@ export function parseProjectWrite(value: unknown): ProjectWriteInput {
     const task = object(item);
     const id = string(task?.id), title = string(task?.title), taskDescription = string(task?.description), deadline = string(task?.deadline);
     const requiredCount = task?.requiredCount;
+    const visibility = task?.visibility ?? "public";
     if (!id || id.length > 100 || title.length > 120 || taskDescription.length > 2000 || !date(deadline) ||
-        !Number.isInteger(requiredCount) || (requiredCount as number) < 1 || (requiredCount as number) > 100 || (publish && !title)) {
+        (visibility !== "public" && visibility !== "team") || !Number.isInteger(requiredCount) || (requiredCount as number) < 1 || (requiredCount as number) > 100 || (publish && !title)) {
       throw new ProjectWriteFailure(400, "Revisa el título y los cupos de cada tarea.");
     }
-    return { id, title, description: taskDescription, requiredCount: requiredCount as number, deadline };
+    return { id, title, description: taskDescription, requiredCount: requiredCount as number, deadline, visibility: visibility as "public" | "team" };
   });
   if (new Set(parsedTasks.map(task => task.id)).size !== parsedTasks.length) throw new ProjectWriteFailure(400, "Hay tareas duplicadas.");
   return { name, description, categories: categories.map(item => (item as string).trim()), audience, duration,
@@ -91,8 +92,41 @@ function projectFields(input: ProjectWriteInput, identity: RobleIdentity, existi
 function taskFields(projectId: string, task: ProjectWriteInput["tasks"][number], previous?: Row): Row {
   const accepted = typeof previous?.acceptedCount === "number" ? previous.acceptedCount : 0;
   if (task.requiredCount < accepted) throw new ProjectWriteFailure(400, "Una tarea necesita conservar los cupos ya ocupados.");
-  const edit = { title: task.title, description: task.description, requiredCount: task.requiredCount, deadline: task.deadline || null };
+  const edit = { title: task.visibility === "team" ? "" : task.title,
+    description: task.visibility === "team" ? "" : task.description,
+    visibility: task.visibility, requiredCount: task.requiredCount, deadline: task.deadline || null };
   return previous ? edit : { projectId, ...edit, acceptedCount: 0, status: "available" };
+}
+
+function privateTaskRows(rows: unknown[], projectId: string, ownerId: string): Map<string, Row> {
+  return new Map(rows.flatMap(item => {
+    const row = object(item);
+    return row && string(row.projectId) === projectId && string(row._owner) === ownerId && string(row.taskId) && string(row._id)
+      ? [[string(row.taskId), row] as const] : [];
+  }));
+}
+
+async function updateTask(config: RobleAuthConfig, token: string, projectId: string, task: ProjectWriteInput["tasks"][number], previous: Row, privateRow?: Row): Promise<void> {
+  if (task.visibility === "team") {
+    // Write private content before blanking the public row, matching the mobile client.
+    if (privateRow) await writeRobleRow(config, token, "PUT", "update", { tableName: "project_task_private", idColumn: "_id", idValue: privateRow._id, updates: { title: task.title, description: task.description } });
+    else await writeRobleRow(config, token, "POST", "insert-one", { tableName: "project_task_private", record: { projectId, taskId: task.id, title: task.title, description: task.description } });
+  }
+  await writeRobleRow(config, token, "PUT", "update", { tableName: "project_tasks", idColumn: "_id", idValue: task.id, updates: taskFields(projectId, task, previous) });
+  if (task.visibility === "public" && privateRow) await writeRobleRow(config, token, "DELETE", "delete", { tableName: "project_task_private", idColumn: "_id", idValue: privateRow._id });
+}
+
+async function createTask(config: RobleAuthConfig, token: string, projectId: string, task: ProjectWriteInput["tasks"][number]): Promise<void> {
+  const created = await writeRobleRow(config, token, "POST", "insert-one", { tableName: "project_tasks", record: taskFields(projectId, task) });
+  if (task.visibility !== "team") return;
+  try {
+    await writeRobleRow(config, token, "POST", "insert-one", { tableName: "project_task_private", record: {
+      projectId, taskId: string(created._id), title: task.title, description: task.description,
+    } });
+  } catch (cause) {
+    await writeRobleRow(config, token, "DELETE", "delete", { tableName: "project_tasks", idColumn: "_id", idValue: created._id }).catch(() => {});
+    throw cause;
+  }
 }
 
 export async function saveRobleProject(config: RobleAuthConfig, token: string, identity: RobleIdentity, input: ProjectWriteInput, projectId?: string): Promise<string> {
@@ -107,10 +141,13 @@ export async function saveRobleProject(config: RobleAuthConfig, token: string, i
   const fields = projectFields(input, identity, existing);
   const currentTasks = projectId ? (await readRobleRows(config, token, "project_tasks", { projectId })).map(object)
     .filter((row): row is Row => !!row && row.projectId === projectId && row._owner === identity.userId) : [];
-  if (currentTasks.some(row => string(row.visibility) === "team")) {
-    throw new ProjectWriteFailure(409, "Este proyecto tiene tareas internas. Edítalas desde la app móvil para conservar su privacidad.");
-  }
   const currentById = new Map(currentTasks.map(row => [String(row._id), row]));
+  const needsPrivate = !!projectId && (currentTasks.some(row => string(row.visibility) === "team") || input.tasks.some(task => task.visibility === "team"));
+  const privateByTask = needsPrivate ? privateTaskRows(await readRobleRows(config, token, "project_task_private", projectId ? { projectId } : {}), projectId ?? "", identity.userId) : new Map<string, Row>();
+  if (currentTasks.some(row => string(row.visibility) === "team" &&
+    (!privateByTask.has(string(row._id)) || !input.tasks.some(task => task.id === row._id)))) {
+    throw new ProjectWriteFailure(409, "Falta contenido de una tarea interna. Recarga antes de editar para evitar perder datos.");
+  }
   const savedTasks = input.tasks.filter(task => task.title);
   for (const task of savedTasks) {
     const previous = currentById.get(task.id);
@@ -133,9 +170,8 @@ export async function saveRobleProject(config: RobleAuthConfig, token: string, i
   try {
     for (const task of savedTasks) {
       const previous = currentById.get(task.id);
-      if (previous) await writeRobleRow(config, token, "PUT", "update", { tableName: "project_tasks", idColumn: "_id", idValue: task.id,
-        updates: taskFields(id, task, previous) });
-      else await writeRobleRow(config, token, "POST", "insert-one", { tableName: "project_tasks", record: taskFields(id, task) });
+      if (previous) await updateTask(config, token, id, task, previous, privateByTask.get(task.id));
+      else await createTask(config, token, id, task);
     }
     for (const row of currentTasks) if (!savedTasks.some(task => task.id === row._id)) {
       await writeRobleRow(config, token, "DELETE", "delete", { tableName: "project_tasks", idColumn: "_id", idValue: row._id });

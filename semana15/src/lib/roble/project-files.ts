@@ -2,7 +2,7 @@ import type { RobleAuthConfig } from "./auth.ts";
 import { readRobleRows, RobleProjectReadFailure } from "./own-projects.ts";
 
 type Row = Record<string, unknown>;
-export type ProjectFile = { id: string; name: string; sizeBytes: number | null; downloadUrl: string };
+export type ProjectFile = { id: string; name: string; sizeBytes: number | null; downloadUrl: string; canRemove: boolean };
 export type ProjectFiles = { imageUrl: string | null; documents: ProjectFile[]; documentsVisible: boolean; documentsAvailable: boolean };
 const row = (value: unknown): Row | null => value && typeof value === "object" && !Array.isArray(value) ? value as Row : null;
 const text = (value: unknown): string => typeof value === "string" ? value.trim() : "";
@@ -52,7 +52,7 @@ export async function readProjectFiles(config: RobleAuthConfig, token: string, u
     const file = row(value);
     const id = text(file?._id), fileId = text(file?.fileId), name = text(file?.fileName);
     if (!file || text(file.projectId) !== projectId || text(file.kind) !== "document" || !id || !fileId || !name) return [];
-    return [{ id, fileId, name, sizeBytes: typeof file.sizeBytes === "number" && Number.isFinite(file.sizeBytes) ? file.sizeBytes : null }];
-  }).map(async file => ({ id: file.id, name: file.name, sizeBytes: file.sizeBytes, downloadUrl: await signedUrl(config, token, file.fileId) })));
+    return [{ id, fileId, name, canRemove: mine && text(file._owner) === userId, sizeBytes: typeof file.sizeBytes === "number" && Number.isFinite(file.sizeBytes) ? file.sizeBytes : null }];
+  }).map(async file => ({ id: file.id, name: file.name, sizeBytes: file.sizeBytes, canRemove: file.canRemove, downloadUrl: await signedUrl(config, token, file.fileId) })));
   return { imageUrl, documents: documents.flatMap(file => file.downloadUrl ? [{ ...file, downloadUrl: file.downloadUrl }] : []), documentsVisible: true, documentsAvailable: true };
 }

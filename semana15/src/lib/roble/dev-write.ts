@@ -7,7 +7,7 @@ import { parseProjectWrite, ProjectWriteFailure, saveRobleProject } from "./proj
 const headers = { "Cache-Control": "no-store", Vary: "Cookie" };
 const error = (message: string, status: number, projectId?: string) => NextResponse.json({ error: message, ...(projectId ? { projectId } : {}) }, { status, headers });
 
-async function verifiedSession(request: NextRequest): Promise<{ config: RobleAuthConfig; token: string; identity: RobleIdentity }> {
+export async function verifiedSession(request: NextRequest): Promise<{ config: RobleAuthConfig; token: string; identity: RobleIdentity }> {
   const id = request.cookies.get(devSessionCookie)?.value;
   let session = getDevSession(id);
   if (!session) throw new ProjectWriteFailure(401, "Inicia sesión para guardar en Roble.");

@@ -47,3 +47,27 @@ export async function sendRobleMessage(config: RobleAuthConfig, token: string, i
   } });
   return text(created._id);
 }
+
+/** Only the recipient can mark genuine messages from this conversation as read. */
+export function unreadThreadMessageIds(rows: unknown[], userId: string, otherId: string): string[] {
+  if (!userId || !otherId || userId === otherId) return [];
+  return rows.flatMap(value => {
+    const message = row(value);
+    if (!message || text(message.toUserId) !== userId || text(message.fromUserId) !== otherId ||
+        text(message._owner) !== otherId || message.read === true || message.read === "true") return [];
+    const id = text(message._id);
+    return id ? [id] : [];
+  });
+}
+
+export async function markRobleThreadRead(config: RobleAuthConfig, token: string, identity: RobleIdentity, otherId: string): Promise<number> {
+  if (!/^[0-9a-f-]{36}$/i.test(otherId) || otherId === identity.userId) {
+    throw new ProjectWriteFailure(400, "Conversación no disponible.");
+  }
+  const rows = await readRobleRows(config, token, "direct_messages", { toUserId: identity.userId, fromUserId: otherId });
+  const ids = [...new Set(unreadThreadMessageIds(rows, identity.userId, otherId))];
+  for (const id of ids) {
+    await writeRobleRow(config, token, "PUT", "update", { tableName: "direct_messages", idColumn: "_id", idValue: id, updates: { read: true } });
+  }
+  return ids.length;
+}

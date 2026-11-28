@@ -1,5 +1,5 @@
 export type DemoActor = "demo-a" | "demo-b";
-export type ProjectTask = { id: string; title: string; description: string; requiredCount: number; acceptedCount: number; deadline: string; status: "available" | "in_progress" | "completed"; statusUpdatedAt?: string };
+export type ProjectTask = { id: string; title: string; description: string; requiredCount: number; acceptedCount: number; deadline: string; status: "available" | "in_progress" | "completed"; statusUpdatedAt?: string; visibility?: "public" | "team" };
 export type ProjectRequest = { id: string; projectId: string; applicantId: DemoActor; type: "team" | "task"; targetId: string; message: string; status: "pending" | "accepted" | "rejected"; createdAt: string; decidedAt?: string };
 export type ProjectComment = { id: string; authorId: DemoActor; text: string; createdAt: string };
 export type ProjectRecord = {
