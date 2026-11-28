@@ -7,6 +7,7 @@ import { AppShell } from "@/components/AppShell";
 import { Icon } from "@/components/Icon";
 import { RobleProjectFiles } from "@/components/RobleProjectFiles";
 import { RobleProjectFileManager } from "@/components/RobleProjectFileManager";
+import { RobleReadError } from "@/components/RobleReadError";
 import type { OwnRobleProjectDetail } from "@/lib/roble/own-project-detail";
 
 const tabs = ["Descripción", "Tareas", "Miembros", "Solicitudes"] as const;
@@ -27,6 +28,8 @@ function OwnRobleProject({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
   const [project, setProject] = useState<OwnRobleProjectDetail | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "signed-out" | "missing" | "error">("loading");
+  const [errorStatus, setErrorStatus] = useState(0);
+  const [attempt, setAttempt] = useState(0);
   const [tab, setTab] = useState<Tab>("Descripción");
   const [busyRequestId, setBusyRequestId] = useState("");
   const [busyTaskId, setBusyTaskId] = useState("");
@@ -42,13 +45,13 @@ function OwnRobleProject({ params }: { params: Promise<{ id: string }> }) {
         if (!active) return;
         if (response.status === 401) { setStatus("signed-out"); return; }
         if (response.status === 404) { setStatus("missing"); return; }
-        if (!response.ok) { setStatus("error"); return; }
+        if (!response.ok) { setErrorStatus(response.status); setStatus("error"); return; }
         const body: { project: OwnRobleProjectDetail } = await response.json();
         if (active) { setProject(body.project); setStatus("ready"); }
       })
-      .catch(() => { if (active) setStatus("error"); });
+      .catch(() => { if (active) { setErrorStatus(0); setStatus("error"); } });
     return () => { active = false; };
-  }, [id]);
+  }, [id, attempt]);
 
   const pending = project?.requests.filter(request => request.status === "pending") ?? [];
 
@@ -103,7 +106,7 @@ function OwnRobleProject({ params }: { params: Promise<{ id: string }> }) {
     {status === "loading" && <div className="empty-panel" role="status"><Icon name="folder" size={36} /><h1>Consultando proyecto…</h1></div>}
     {status === "signed-out" && <div className="empty-panel"><Icon name="user" size={36} /><h1>Inicia sesión para continuar</h1><Link href="/login" className="solid-action">Iniciar sesión</Link></div>}
     {status === "missing" && <div className="empty-panel"><Icon name="folder" size={36} /><h1>Proyecto no disponible</h1><p>Solo puedes consultar proyectos de tu cuenta.</p><Link href="/mis-proyectos/roble" className="outline-action">Volver a mis proyectos</Link></div>}
-    {status === "error" && <div className="empty-panel" role="alert"><Icon name="folder" size={36} /><h1>No pudimos consultar Roble</h1><p>Inténtalo de nuevo más tarde. Tus datos no se han modificado.</p><Link href="/mis-proyectos/roble" className="outline-action">Volver a mis proyectos</Link></div>}
+    {status === "error" && <RobleReadError title="No pudimos cargar tu proyecto" icon="folder" status={errorStatus} onRetry={() => { setStatus("loading"); setAttempt(value => value + 1); }} />}
     {status === "ready" && project && <>
       <RobleProjectFiles projectId={id} refreshKey={filesRefreshKey} />
       <div className="detail-heading"><span className="project-icon"><Icon name="leaf" size={28} /></span><div><h1>{project.name}</h1><span className={`badge ${project.isDraft ? "" : "success"}`}>{project.isDraft ? "Borrador" : project.audience === "Toda la comunidad" ? "Publicado" : "Privado"}</span></div><Link href={`/mis-proyectos/roble/${encodeURIComponent(id)}/editar`} className="outline-action">Editar proyecto</Link></div>

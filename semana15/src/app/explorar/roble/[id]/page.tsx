@@ -6,6 +6,7 @@ import { AppShell } from "@/components/AppShell";
 import { Icon } from "@/components/Icon";
 import { RobleProjectSocial } from "@/components/RobleProjectSocial";
 import { RobleProjectFiles } from "@/components/RobleProjectFiles";
+import { RobleReadError } from "@/components/RobleReadError";
 import type { PublishedRobleDetail } from "@/lib/roble/public-projects";
 import type { MyRobleRequest } from "@/lib/roble/my-activity";
 
@@ -20,6 +21,8 @@ function PublishedRobleProject({ params }: { params: Promise<{ id: string }> }) 
   const { id } = use(params);
   const [project, setProject] = useState<PublishedRobleDetail | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "signed-out" | "missing" | "error">("loading");
+  const [errorStatus, setErrorStatus] = useState(0);
+  const [attempt, setAttempt] = useState(0);
   const [tab, setTab] = useState<Tab>("Descripción");
   const [requests, setRequests] = useState<MyRobleRequest[]>([]);
   const [selected, setSelected] = useState<{ type: "team" | "task"; targetId: string; label: string } | null>(null);
@@ -35,13 +38,13 @@ function PublishedRobleProject({ params }: { params: Promise<{ id: string }> }) 
         if (!active) return;
         if (response.status === 401) { setStatus("signed-out"); return; }
         if (response.status === 404) { setStatus("missing"); return; }
-        if (!response.ok) { setStatus("error"); return; }
+        if (!response.ok) { setErrorStatus(response.status); setStatus("error"); return; }
         const body: { project: PublishedRobleDetail } = await response.json();
         if (active) { setProject(body.project); setStatus("ready"); }
       })
-      .catch(() => { if (active) setStatus("error"); });
+      .catch(() => { if (active) { setErrorStatus(0); setStatus("error"); } });
     return () => { active = false; };
-  }, [id]);
+  }, [id, attempt]);
 
   useEffect(() => {
     let active = true;
@@ -79,7 +82,7 @@ function PublishedRobleProject({ params }: { params: Promise<{ id: string }> }) 
     {status === "loading" && <div className="empty-panel" role="status"><Icon name="folder" size={36} /><h1>Consultando proyecto…</h1></div>}
     {status === "signed-out" && <div className="empty-panel"><Icon name="user" size={36} /><h1>Inicia sesión para continuar</h1><Link href="/login" className="solid-action">Iniciar sesión</Link></div>}
     {status === "missing" && <div className="empty-panel"><Icon name="folder" size={36} /><h1>Proyecto no disponible</h1><p>Solo se muestran proyectos publicados para toda la comunidad.</p><Link href="/explorar/roble" className="outline-action">Volver a explorar</Link></div>}
-    {status === "error" && <div className="empty-panel" role="alert"><Icon name="folder" size={36} /><h1>No pudimos consultar Roble</h1><p>Inténtalo de nuevo más tarde.</p><Link href="/explorar/roble" className="outline-action">Volver a explorar</Link></div>}
+    {status === "error" && <RobleReadError title="No pudimos cargar este proyecto" icon="folder" status={errorStatus} onRetry={() => { setStatus("loading"); setAttempt(value => value + 1); }} />}
     {status === "ready" && project && <>
       <RobleProjectFiles projectId={id} />
       <div className="detail-heading"><span className="project-icon"><Icon name="leaf" size={28} /></span><div><h1>{project.name}</h1><span className="badge success">Publicado</span>{project.createdByName && project.ownerUserId && <p>Por <Link href={`/usuarios/${encodeURIComponent(project.ownerUserId)}`}>{project.createdByName}</Link></p>}</div></div>

@@ -40,6 +40,7 @@
 - [x] Explorar: filtros por fecha, tareas abiertas, cupos y roles, además de búsqueda y categoría. La consulta de tareas agrega solo disponibilidad de tareas públicas pertenecientes al creador del proyecto.
 - [x] El asistente de proyectos permite tareas «Solo equipo»: el contenido se escribe en `project_task_private`, la fila pública queda vacía y se conserva al editar. La eliminación de una tarea interna desde el asistente sigue deshabilitada para evitar pérdida de contenido si falta su fila privada.
 - [x] Archivos: el creador puede subir portada y documentos desde el detalle de un proyecto guardado, y eliminar documentos propios. La web usa la secuencia de URL firmada, subida, confirmación y metadatos de Roble, con límites de tamaño, formato y cantidad; limpia el objeto si falla una etapa intermedia. Pendiente probar contra almacenamiento real y la recuperación de enlaces vencidos.
+- [x] Las fichas públicas y propias, la edición de proyectos, las postulaciones y la trayectoria muestran el estado 403/429 cuando corresponde y permiten reintentar la lectura sin reiniciar la sesión.
 - [x] Verificación local tras estos cambios: ESLint, 76 pruebas web y build de Next.js pasan. Esto verifica código y respuestas simuladas, no el contrato vivo de Roble ni el recorrido en navegador.
 - [ ] Siguiente puerta: ejecutar el recorrido E2E con dos cuentas en Roble y móvil, registrar fallos reproducibles y corregirlos. Priorizar estabilidad de sesión, creación/publicación, postulaciones y aislamiento A/B.
 

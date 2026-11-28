@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/BrandLogo";
 import { DemoAccountToolbar } from "@/components/DemoAccountToolbar";
 import { Icon } from "@/components/Icon";
+import { RobleReadError } from "@/components/RobleReadError";
 import { saveProject, type ProjectInput, type ProjectRecord, type ProjectTask } from "@/lib/projects/demo-domain";
 import { updateDemoWorkspace, useDemoWorkspace } from "@/lib/projects/demo-browser";
 import type { OwnRobleProjectDetail } from "@/lib/roble/own-project-detail";
@@ -25,6 +26,8 @@ export function ProjectWizard({ projectId }: { projectId?: string }) {
 export function RobleProjectWizard({ projectId }: { projectId?: string }) {
   const [project, setProject] = useState<OwnRobleProjectDetail | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error" | "missing" | "signed-out">(projectId ? "loading" : "ready");
+  const [errorStatus, setErrorStatus] = useState(0);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!projectId) return;
     let active = true;
@@ -33,14 +36,15 @@ export function RobleProjectWizard({ projectId }: { projectId?: string }) {
         if (!active) return;
         if (response.status === 401) return setStatus("signed-out");
         if (response.status === 404) return setStatus("missing");
-        if (!response.ok) return setStatus("error");
+        if (!response.ok) { setErrorStatus(response.status); setStatus("error"); return; }
         const body: { project: OwnRobleProjectDetail } = await response.json();
         if (active) { setProject(body.project); setStatus("ready"); }
-      }).catch(() => { if (active) setStatus("error"); });
+      }).catch(() => { if (active) { setErrorStatus(0); setStatus("error"); } });
     return () => { active = false; };
-  }, [projectId]);
+  }, [projectId, attempt]);
   if (process.env.NODE_ENV !== "development") return <main className="empty-panel"><h1>Guardado no disponible</h1><p>El acceso a Roble está habilitado solo en desarrollo.</p></main>;
-  if (status !== "ready") return <main className="empty-panel" role="status"><h1>{status === "loading" ? "Cargando proyecto…" : status === "signed-out" ? "Inicia sesión" : status === "missing" ? "Proyecto no disponible" : "No pudimos consultar Roble"}</h1><Link href={status === "signed-out" ? "/login" : "/mis-proyectos/roble"} className="solid-action">{status === "signed-out" ? "Iniciar sesión" : "Mis proyectos en Roble"}</Link></main>;
+  if (status === "error") return <RobleReadError title="No pudimos cargar el proyecto para editarlo" icon="folder" status={errorStatus} onRetry={() => { setStatus("loading"); setAttempt(value => value + 1); }} />;
+  if (status !== "ready") return <main className="empty-panel" role={status === "loading" ? "status" : undefined}><h1>{status === "loading" ? "Cargando proyecto…" : status === "signed-out" ? "Inicia sesión" : "Proyecto no disponible"}</h1><Link href={status === "signed-out" ? "/login" : "/mis-proyectos/roble"} className="solid-action">{status === "signed-out" ? "Iniciar sesión" : "Mis proyectos en Roble"}</Link></main>;
   const initial: ProjectInput | undefined = project ? { name: project.name, description: project.description,
     categories: project.categories, audience: project.audience === "Solo yo" ? "Solo yo" : "Toda la comunidad",
     duration: project.duration || "Semanas", teamRoles: Object.fromEntries(project.teamRoles.map(role => [role.role, role.needed])),
