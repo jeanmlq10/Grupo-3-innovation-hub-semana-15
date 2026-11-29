@@ -9,6 +9,9 @@ export type MyRobleNotification = {
   message: string;
   read: boolean;
   createdAt: string;
+  projectId: string;
+  requestId: string;
+  actorUserId: string;
 };
 
 export type MyRobleRequest = {
@@ -38,7 +41,8 @@ export function myNotificationsFromRows(rows: unknown[], userId: string): MyRobl
     const id = text(row._id);
     if (!id) return [];
     return [{ id, type: text(row.type), title: text(row.title), message: text(row.message),
-      read: row.read === true || row.read === "true", createdAt: text(row.createdAt) }];
+      read: row.read === true || row.read === "true", createdAt: text(row.createdAt),
+      projectId: text(row.projectId), requestId: text(row.requestId), actorUserId: text(row.actorUserId) }];
   }).sort((a, b) => created(b.createdAt) - created(a.createdAt));
 }
 

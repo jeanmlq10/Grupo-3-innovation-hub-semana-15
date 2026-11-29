@@ -27,6 +27,11 @@ export default function MessagesPage() {
   }, [attempt]);
   const latest = new Map<string, RobleMessage>();
   for (const message of messages) latest.set(message.fromUserId === userId ? message.toUserId : message.fromUserId, message);
+  const unreadByOther = new Map<string, number>();
+  for (const message of messages) {
+    if (message.toUserId !== userId || message.read) continue;
+    unreadByOther.set(message.fromUserId, (unreadByOther.get(message.fromUserId) ?? 0) + 1);
+  }
   const conversations = [...latest.entries()].reverse().filter(([, message]) => {
     const name = message.fromUserId === userId ? message.toName : message.fromName;
     return `${name} ${message.text}`.toLocaleLowerCase("es").includes(query.toLocaleLowerCase("es"));
@@ -37,7 +42,7 @@ export default function MessagesPage() {
     {status === "error" && <RobleReadError title="No pudimos cargar tus mensajes" icon="chat" status={errorStatus} onRetry={() => { setStatus("loading"); setAttempt(value => value + 1); }} />}
     {status === "ready" && <section className="surface-panel conversation-list">{conversations.length ? conversations.map(([other, message]) => {
       const name = message.fromUserId === userId ? message.toName : message.fromName;
-      return <Link href={`/mensajes/${encodeURIComponent(other)}`} className="conversation-row" key={other}><span className="conversation-avatar"><Icon name="user" /></span><span className="conversation-copy"><strong>{name || "Usuario"}</strong><span>{message.fromUserId === userId ? "Tú: " : ""}{message.text}</span></span><span className="conversation-meta"><time>{message.createdAt ? new Date(message.createdAt).toLocaleDateString("es-CO") : ""}</time></span></Link>;
+      return <Link href={`/mensajes/${encodeURIComponent(other)}`} className="conversation-row" key={other}><span className="conversation-avatar"><Icon name="user" /></span><span className="conversation-copy"><strong>{name || "Usuario"}</strong><span>{message.fromUserId === userId ? "Tú: " : ""}{message.text}</span></span><span className="conversation-meta"><time>{message.createdAt ? new Date(message.createdAt).toLocaleDateString("es-CO") : ""}</time>{(unreadByOther.get(other) ?? 0) > 0 && <span className="unread-count" aria-label={`${unreadByOther.get(other)} mensajes sin leer`}>{unreadByOther.get(other)}</span>}</span></Link>;
     }) : <div className="empty-panel"><Icon name="chat" size={36} /><h2>Todavía no tienes conversaciones</h2><p>Cuando recibas un mensaje en la app móvil, aparecerá aquí con esta misma cuenta.</p></div>}</section>}
   </AppShell>;
 }

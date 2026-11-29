@@ -95,6 +95,7 @@ npm run lint
 npm test
 npm run build
 npm run mobile:check
+npm --prefix mobile run lint
 npm --prefix mobile run test:ci
 ```
 
@@ -103,7 +104,7 @@ La [prueba E2E manual](semana15/docs/E2E_MANUAL_ROBLE.md) describe cómo comprob
 ## Estado y límites
 
 - La interfaz usa el logo, la mascota y los colores oficiales de Proyéctate. El [estado de vistas](semana15/docs/ESTADO_PROYECTATE.md) y la [paridad visual](semana15/docs/PARIDAD_UI_WEB.md) detallan lo implementado.
-- Las portadas y los documentos de proyectos ya cargados pueden consultarse en la web según el acceso del usuario. La carga de archivos y la edición de tareas internas siguen en móvil.
+- Las portadas y los documentos pueden consultarse en la web según el acceso del usuario. La persona creadora puede subir una portada o hasta tres documentos desde el detalle de su proyecto guardado; también puede crear y editar tareas internas con contenido privado, igual que en móvil. Estas operaciones requieren prueba manual con el contrato vivo de Roble.
 - La auditoría detectó que los permisos directos de Roble pueden exponer datos que la web oculta, incluidos borradores y datos privados. El filtrado en Next.js **no protege el acceso directo a la API**. Por eso `ROBLE_PUBLIC_READ_ENABLED` permanece en `false` y no se debe presentar el contrato como listo para producción. Véanse la [auditoría](semana15/docs/ROBLE_ACCESS_AUDIT.md) y el [plan de permisos](semana15/docs/PLAN_PERMISOS_ROBLE.md).
 - La sincronización entre clientes debe verificarse con dos cuentas y el contrato real antes de la entrega final. Un fallo temporal de Roble puede afectar las vistas reales sin afectar la demo local.
 
@@ -116,4 +117,4 @@ La [prueba E2E manual](semana15/docs/E2E_MANUAL_ROBLE.md) describe cómo comprob
 - `semana15/tests/`: pruebas de flujos, acceso y contrato.
 - `semana15/docs/`: [plan de migración](semana15/docs/MIGRACION_WEB.md), [prototipo visual](semana15/docs/disenos-web.html), [evidencias](semana15/docs/EVIDENCIAS_FLUJOS_WEB.md) y guías de prueba.
 
-La integración continua ejecuta lint, pruebas y compilación de la web en cada push y pull request.
+La integración continua ejecuta lint, pruebas y compilación de la web; también verifica tipos, lint y pruebas de la app móvil en cada push y pull request.

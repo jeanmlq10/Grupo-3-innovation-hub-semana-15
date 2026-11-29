@@ -73,3 +73,95 @@ test("editing preserves accepted counts and reports partial write with project i
     assert.equal((writes[1].updates as Record<string, unknown>).acceptedMembersCount, 1);
   } finally { globalThis.fetch = original; }
 });
+
+
+test("a team-only task never writes its content to the public table", async () => {
+  const original = globalThis.fetch;
+  const writes: { table: string; record?: Record<string, unknown>; updates?: Record<string, unknown> }[] = [];
+  globalThis.fetch = async (_url, init) => {
+    const body = JSON.parse(String(init?.body)) as { tableName: string; record?: Record<string, unknown>; updates?: Record<string, unknown> };
+    writes.push({ table: body.tableName, record: body.record, updates: body.updates });
+    if (body.tableName === "projects") return Response.json({ _id: "project-a" });
+    if (body.tableName === "project_tasks") return Response.json({ _id: "task-a" });
+    return Response.json({ _id: "private-a" });
+  };
+  try {
+    const teamInput = parseProjectWrite({ ...input, tasks: [{ ...input.tasks[0], visibility: "team" }] });
+    await saveRobleProject(config, "token", identity, teamInput);
+    assert.deepEqual(writes.map(item => item.table), ["projects", "project_tasks", "project_task_private", "projects"]);
+    assert.equal(writes[1].record?.title, "");
+    assert.equal(writes[1].record?.description, "");
+    assert.equal(writes[1].record?.visibility, "team");
+    assert.equal(writes[2].record?.title, "Diseñar");
+    assert.equal(writes[2].record?.taskId, "task-a");
+  } finally { globalThis.fetch = original; }
+});
+
+test("editing a private task updates its private content before the public row", async () => {
+  const original = globalThis.fetch;
+  const writes: { table: string; updates: Record<string, unknown> }[] = [];
+  globalThis.fetch = async (url, init) => {
+    const table = new URL(String(url)).searchParams.get("tableName");
+    if ((init?.method ?? "GET") === "GET") {
+      if (table === "projects") return Response.json([{ _id: "project-a", _owner: "user-a", name: "Proyecto", isDraft: true }]);
+      if (table === "project_tasks") return Response.json([{ _id: "task-a", _owner: "user-a", projectId: "project-a", visibility: "team", title: "", description: "", requiredCount: 2, acceptedCount: 0 }]);
+      if (table === "project_task_private") return Response.json([{ _id: "private-a", _owner: "user-a", projectId: "project-a", taskId: "task-a", title: "Diseñar", description: "Anterior" }]);
+      return Response.json([]);
+    }
+    const body = JSON.parse(String(init?.body)) as { tableName: string; updates: Record<string, unknown> };
+    writes.push({ table: body.tableName, updates: body.updates });
+    return Response.json({ updated: 1 });
+  };
+  try {
+    const edited = parseProjectWrite({ ...input, tasks: [{ ...input.tasks[0], id: "task-a", title: "Nuevo título", visibility: "team" }] });
+    await saveRobleProject(config, "token", identity, edited, "project-a");
+    assert.deepEqual(writes.map(item => item.table), ["project_task_private", "project_tasks", "projects"]);
+    assert.equal(writes[0].updates.title, "Nuevo título");
+    assert.equal(writes[1].updates.title, "");
+    assert.equal(writes[1].updates.description, "");
+  } finally { globalThis.fetch = original; }
+});
+
+
+test("making a team task public restores public content before removing its private copy", async () => {
+  const original = globalThis.fetch;
+  const writes: { table: string; method: string; updates?: Record<string, unknown> }[] = [];
+  globalThis.fetch = async (url, init) => {
+    const table = new URL(String(url)).searchParams.get("tableName");
+    if ((init?.method ?? "GET") === "GET") {
+      if (table === "projects") return Response.json([{ _id: "project-a", _owner: "user-a", name: "Proyecto", isDraft: true }]);
+      if (table === "project_tasks") return Response.json([{ _id: "task-a", _owner: "user-a", projectId: "project-a", visibility: "team", title: "", requiredCount: 2, acceptedCount: 0 }]);
+      if (table === "project_task_private") return Response.json([{ _id: "private-a", _owner: "user-a", projectId: "project-a", taskId: "task-a", title: "Diseñar" }]);
+      return Response.json([]);
+    }
+    const body = JSON.parse(String(init?.body)) as { tableName: string; updates?: Record<string, unknown> };
+    writes.push({ table: body.tableName, method: init?.method ?? "", updates: body.updates });
+    return Response.json({ updated: 1 });
+  };
+  try {
+    const edited = parseProjectWrite({ ...input, tasks: [{ ...input.tasks[0], id: "task-a", visibility: "public" }] });
+    await saveRobleProject(config, "token", identity, edited, "project-a");
+    assert.deepEqual(writes.map(item => [item.table, item.method]), [["project_tasks", "PUT"], ["project_task_private", "DELETE"], ["projects", "PUT"]]);
+    assert.equal(writes[0].updates?.title, "Diseñar");
+    assert.equal(writes[0].updates?.visibility, "public");
+  } finally { globalThis.fetch = original; }
+});
+
+
+test("a missing private task row blocks editing before any write", async () => {
+  const original = globalThis.fetch;
+  const methods: string[] = [];
+  globalThis.fetch = async (url, init) => {
+    methods.push(init?.method ?? "GET");
+    const table = new URL(String(url)).searchParams.get("tableName");
+    if (table === "projects") return Response.json([{ _id: "project-a", _owner: "user-a", name: "Proyecto", isDraft: true }]);
+    if (table === "project_tasks") return Response.json([{ _id: "task-a", _owner: "user-a", projectId: "project-a", visibility: "team", title: "", requiredCount: 1, acceptedCount: 0 }]);
+    return Response.json([]);
+  };
+  try {
+    const edited = parseProjectWrite({ ...input, tasks: [{ ...input.tasks[0], id: "task-a", visibility: "team" }] });
+    await assert.rejects(() => saveRobleProject(config, "token", identity, edited, "project-a"),
+      (error: unknown) => error instanceof ProjectWriteFailure && error.status === 409);
+    assert.deepEqual(methods, ["GET", "GET", "GET"]);
+  } finally { globalThis.fetch = original; }
+});

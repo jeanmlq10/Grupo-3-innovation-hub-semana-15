@@ -54,3 +54,49 @@ test("a draft URL stops before related table reads", async () => {
     assert.deepEqual(tables, ["projects"]);
   } finally { globalThis.fetch = original; }
 });
+
+test("only a creator or verified member sees team-only task content", () => {
+  const tasks = [
+    { _id: "task-public", _owner: "owner-a", projectId: "project-public", title: "Diseñar", visibility: "public" },
+    { _id: "task-team", _owner: "owner-a", projectId: "project-public", title: "", description: "", visibility: "team" },
+  ];
+  const members = [
+    { _owner: "owner-a", projectId: "project-public", userId: "member-b" },
+    { _owner: "stranger", projectId: "project-public", userId: "member-c" },
+  ];
+  const privateTasks = [
+    { _owner: "owner-a", projectId: "project-public", taskId: "task-team", title: "Plan interno", description: "Solo equipo" },
+    { _owner: "stranger", projectId: "project-public", taskId: "task-team", title: "Contenido falso" },
+  ];
+  const titles = (viewer: string) => publishedProjectDetailFromRows(published, tasks, viewer, members, privateTasks)?.tasks.map(item => item.title);
+  assert.deepEqual(titles("member-b"), ["Diseñar", "Plan interno"]);
+  assert.deepEqual(titles("owner-a"), ["Diseñar", "Plan interno"]);
+  assert.deepEqual(titles("member-c"), ["Diseñar"]);
+  assert.deepEqual(titles("visitor"), ["Diseñar"]);
+  assert.deepEqual(titles(""), ["Diseñar"]);
+  assert.equal(publishedProjectDetailFromRows(published, tasks, "member-b", members, privateTasks)?.tasks[1]?.visibility, "team");
+});
+
+test("published detail reads private task rows only after verifying membership", async () => {
+  const original = globalThis.fetch;
+  const tables: string[] = [];
+  globalThis.fetch = async input => {
+    const table = new URL(String(input)).searchParams.get("tableName") ?? "";
+    tables.push(table);
+    if (table === "projects") return Response.json([published]);
+    if (table === "project_tasks") return Response.json([{ _id: "task-team", _owner: "owner-a", projectId: "project-public", visibility: "team", title: "" }]);
+    if (table === "project_members") return Response.json([{ _owner: "owner-a", projectId: "project-public", userId: "member-b" }]);
+    if (table === "project_task_private") return Response.json([{ _owner: "owner-a", projectId: "project-public", taskId: "task-team", title: "Plan interno" }]);
+    throw new Error(`Unexpected table: ${table}`);
+  };
+  try {
+    const config = { baseUrl: "https://roble.example", contractId: "contract" };
+    const stranger = await readPublishedProjectDetail(config, "token", "project-public", "stranger");
+    assert.deepEqual(stranger?.tasks, []);
+    assert.deepEqual(tables, ["projects", "project_tasks", "project_members"]);
+    tables.length = 0;
+    const member = await readPublishedProjectDetail(config, "token", "project-public", "member-b");
+    assert.deepEqual(member?.tasks.map(task => task.title), ["Plan interno"]);
+    assert.deepEqual(tables, ["projects", "project_tasks", "project_members", "project_task_private"]);
+  } finally { globalThis.fetch = original; }
+});

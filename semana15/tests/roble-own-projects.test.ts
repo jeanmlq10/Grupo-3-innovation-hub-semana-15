@@ -3,7 +3,7 @@ import test from "node:test";
 import { ownProjectsFromResponse, readOwnProjects, readRobleRows, RobleProjectReadFailure } from "../src/lib/roble/own-projects.ts";
 
 const rows = { data: [
-  { _id: "own-public", _owner: "user-a", name: "Huerta", description: "Proyecto", categories: ["Ambiente"], isDraft: false, audience: "Toda la comunidad", createdAt: "2026-11-09", applicantEmail: "private@example.com" },
+  { _id: "own-public", _owner: "user-a", name: "Huerta", description: "Proyecto", categories: ["Ambiente"], isDraft: false, audience: "Toda la comunidad", createdAt: "2026-11-09", imageUrl: "https://images.example/huerta.jpg", applicantEmail: "private@example.com" },
   { _id: "own-draft", _owner: "user-a", name: "Idea privada", isDraft: true, audience: "Solo yo" },
   { _id: "foreign-draft", _owner: "user-b", name: "Secreto ajeno", isDraft: true, audience: "Solo yo" },
   { _id: "unowned", name: "Sin dueño", isDraft: false, audience: "Toda la comunidad" },
@@ -13,8 +13,8 @@ const rows = { data: [
 test("owned project response omits foreign rows and private backend fields", () => {
   const projects = ownProjectsFromResponse(rows, "user-a");
   assert.deepEqual(projects, [
-    { id: "own-public", name: "Huerta", description: "Proyecto", categories: ["Ambiente"], isDraft: false, audience: "Toda la comunidad", createdAt: "2026-11-09" },
-    { id: "own-draft", name: "Idea privada", description: "", categories: [], isDraft: true, audience: "Solo yo", createdAt: "" },
+    { id: "own-public", name: "Huerta", description: "Proyecto", categories: ["Ambiente"], isDraft: false, audience: "Toda la comunidad", createdAt: "2026-11-09", hasImage: true },
+    { id: "own-draft", name: "Idea privada", description: "", categories: [], isDraft: true, audience: "Solo yo", createdAt: "", hasImage: false },
   ]);
   assert.equal(JSON.stringify(projects).includes("applicantEmail"), false);
   assert.equal(JSON.stringify(projects).includes("Secreto ajeno"), false);
