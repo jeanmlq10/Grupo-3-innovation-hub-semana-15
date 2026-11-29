@@ -240,7 +240,7 @@ a { color: inherit; text-decoration: none; }
 .task-actions .solid-action { font-size: 12px; padding: 7px 10px; }
 .task-status-label { color: var(--muted); display: grid; font-size: 12px; gap: 4px; }
 .task-status-label select { background: #fff; border: 1px solid var(--line); border-radius: 8px; color: var(--primary); padding: 6px; }
-.project-cover-image { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.project-cover-image { display: block; width: 108px; height: 108px; object-fit: cover; border-radius: 22px; background: var(--lime); }
 .project-documents { margin: 18px 0; }
 .project-documents ul { margin: 10px 0 0; padding-left: 20px; }
 .project-documents li { margin: 8px 0; overflow-wrap: anywhere; }
@@ -313,8 +313,8 @@ a { color: inherit; text-decoration: none; }
 .card-stats span { color: var(--muted); display: flex; flex-direction: column; font-size: 12px; gap: 4px; }
 .card-stats b { color: var(--primary); font-size: 18px; }
 .empty-panel { align-items: center; color: var(--primary); display: flex; flex-direction: column; gap: 12px; justify-content: center; min-height: 260px; text-align: center; }
-.project-hero { align-items: center; background: linear-gradient(125deg,#f0e7ff,#e3f6ff 55%,#f3ffc4); border-radius: 18px; display: flex; height: 180px; justify-content: center; }
-.project-hero-symbol { color: var(--violet); }
+.project-hero { align-items: center; background: linear-gradient(125deg,#f0e7ff,#e3f6ff 55%,#f3ffc4); border-radius: 18px; display: flex; height: 180px; justify-content: center; position: relative; }
+.project-hero-symbol { align-items: center; background: var(--lime); border-radius: 22px; color: var(--violet); display: flex; height: 108px; justify-content: center; width: 108px; }
 .detail-heading { align-items: center; display: flex; gap: 16px; margin: 20px 0 30px; }
 .detail-heading h1 { font-size: 28px; margin: 0 0 8px; }
 .detail-tabs { border-bottom: 1px solid var(--line); display: flex; gap: 24px; margin-bottom: 24px; overflow-x: auto; }

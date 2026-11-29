@@ -13,6 +13,13 @@ function safeDownloadUrl(value: unknown): string | null {
   catch { return null; }
 }
 
+export function isRobleStorageUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.hostname.endsWith(".r2.cloudflarestorage.com");
+  } catch { return false; }
+}
+
 async function signedUrl(config: RobleAuthConfig, token: string, fileId: string): Promise<string | null> {
   if (!fileId || fileId.length > 200) return null;
   const url = new URL(`/database/${encodeURIComponent(config.contractId)}/storage/objects/${encodeURIComponent(fileId)}`, config.baseUrl);

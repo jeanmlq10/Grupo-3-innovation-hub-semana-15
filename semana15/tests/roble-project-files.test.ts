@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readProjectFiles } from "../src/lib/roble/project-files.ts";
+import { isRobleStorageUrl, readProjectFiles } from "../src/lib/roble/project-files.ts";
 
 const config = { baseUrl: "https://roble.example", contractId: "contract" };
 const project = { _id: "project-a", _owner: "owner-a", name: "Huerta", isDraft: false, audience: "Toda la comunidad", imageFileId: "cover-a" };
@@ -8,6 +8,13 @@ const attachments = [
   { _id: "doc-a", projectId: "project-a", kind: "document", fileId: "file-a", fileName: "Plan.pdf", sizeBytes: 1024 },
   { _id: "doc-other", projectId: "project-b", kind: "document", fileId: "file-b", fileName: "Privado.pdf" },
 ];
+
+test("only Roble R2 signed links can be proxied as project covers", () => {
+  assert.equal(isRobleStorageUrl("https://bucket.r2.cloudflarestorage.com/object?signature=abc"), true);
+  assert.equal(isRobleStorageUrl("https://r2.cloudflarestorage.com.evil.example/object"), false);
+  assert.equal(isRobleStorageUrl("http://bucket.r2.cloudflarestorage.com/object"), false);
+  assert.equal(isRobleStorageUrl("https://images.example/object"), false);
+});
 
 test("published cover is visible but documents require creator or verified team membership", async () => {
   const original = globalThis.fetch;

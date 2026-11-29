@@ -22,14 +22,14 @@ export function RobleProjectThumbnail({ projectId, hasImage }: { projectId: stri
       } catch { if (active) setFailed(true); }
     };
     void load();
-    // Roble firma las imágenes por tiempo limitado.
+    // La portada local vuelve a consultar Roble cuando se renueva el enlace firmado.
     const timer = window.setInterval(() => { void load(); }, 4 * 60 * 1000);
     return () => { active = false; window.clearInterval(timer); };
   }, [projectId, hasImage]);
 
   return <span className="project-icon">
     {hasImage && imageUrl && !failed ? (
-      // La URL firmada cambia y no se puede cachear con el optimizador de Next.
+      // Las URL directas antiguas y la ruta local se muestran sin el optimizador de Next.
       // eslint-disable-next-line @next/next/no-img-element
       <img className="project-icon-image" src={imageUrl} alt="" onError={() => setFailed(true)} />
     ) : <Icon name="leaf" size={23} />}
