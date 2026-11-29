@@ -24,7 +24,7 @@ async function signedUrl(config: RobleAuthConfig, token: string, fileId: string)
   } catch { return null; }
 }
 
-export async function readProjectFiles(config: RobleAuthConfig, token: string, userId: string, projectId: string): Promise<ProjectFiles | null> {
+export async function readProjectFiles(config: RobleAuthConfig, token: string, userId: string, projectId: string, coverOnly = false): Promise<ProjectFiles | null> {
   if (!userId || !projectId || projectId.length > 100) return null;
   const projects = await readRobleRows(config, token, "projects", { _id: projectId });
   const project = projects.map(row).find(item => item && text(item._id) === projectId && !text(item.deletedAt));
@@ -34,7 +34,9 @@ export async function readProjectFiles(config: RobleAuthConfig, token: string, u
   const publicProject = (project.isDraft === false || project.isDraft === "false") && text(project.audience) === "Toda la comunidad";
   if (!mine && !publicProject) return null;
 
-  const imageUrl = await signedUrl(config, token, text(project.imageFileId));
+  // Mobile accepts the older direct imageUrl when a storage object is absent or unavailable.
+  const imageUrl = await signedUrl(config, token, text(project.imageFileId)) ?? safeDownloadUrl(project.imageUrl);
+  if (coverOnly) return { imageUrl, documents: [], documentsVisible: false, documentsAvailable: false };
   let documentsVisible = mine;
   if (!documentsVisible) {
     const members = await readRobleRows(config, token, "project_members", { projectId });

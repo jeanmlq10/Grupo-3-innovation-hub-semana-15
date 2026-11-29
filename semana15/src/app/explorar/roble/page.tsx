@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { Icon } from "@/components/Icon";
 import { RobleReadError } from "@/components/RobleReadError";
+import { RobleProjectThumbnail } from "@/components/RobleProjectThumbnail";
 import type { PublishedExploreProject } from "@/lib/roble/public-projects";
 import { emptyExploreSelection, matchesExploreSelection, roleNames, type ExploreSelection, type RoleFilter } from "@/lib/roble/explore-filters";
 
@@ -61,7 +62,7 @@ export default function RobleExplorePage() {
         {activeCount > 0 && <button className="text-action" type="button" onClick={() => { setFilters(emptyExploreSelection); setCategory("Todas"); }}>Limpiar filtros</button>}
       </details>
       <p className="roble-results-count" aria-live="polite">{visible.length} {visible.length === 1 ? "proyecto" : "proyectos"}</p>
-      {visible.length === 0 ? <div className="empty-panel"><Icon name="folder" size={36} /><h2>{projects.length ? "No encontramos proyectos con esos filtros" : "Todavía no hay proyectos publicados"}</h2></div> : <div className="project-grid">{visible.map(project => <Link href={`/explorar/roble/${encodeURIComponent(project.id)}`} className="project-card" key={project.id}><div className="project-card-head"><span className="project-icon"><Icon name="leaf" size={23} /></span><h3>{project.name}</h3></div><p>{project.description || "Sin descripción todavía."}</p><div className="project-meta">{project.categories.map(item => <span className="category-chip" key={item}>{item}</span>)}{project.acceptedMembersCount > 0 && <span className="category-chip">{project.acceptedMembersCount} miembros</span>}</div></Link>)}</div>}
+      {visible.length === 0 ? <div className="empty-panel"><Icon name="folder" size={36} /><h2>{projects.length ? "No encontramos proyectos con esos filtros" : "Todavía no hay proyectos publicados"}</h2></div> : <div className="project-grid">{visible.map(project => <Link href={`/explorar/roble/${encodeURIComponent(project.id)}`} className="project-card" key={project.id}><div className="project-card-head"><RobleProjectThumbnail projectId={project.id} hasImage={project.hasImage} /><h3>{project.name}</h3></div><p>{project.description || "Sin descripción todavía."}</p><div className="project-meta">{project.categories.map(item => <span className="category-chip" key={item}>{item}</span>)}{project.acceptedMembersCount > 0 && <span className="category-chip">{project.acceptedMembersCount} miembros</span>}</div></Link>)}</div>}
     </>}
   </AppShell>;
 }

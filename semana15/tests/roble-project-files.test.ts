@@ -45,3 +45,19 @@ test("private project blocks foreign viewer before reading files", async () => {
     assert.equal(calls, 1);
   } finally { globalThis.fetch = original; }
 });
+
+test("cover-only read accepts a safe legacy image URL without accessing documents", async () => {
+  const original = globalThis.fetch;
+  const calls: string[] = [];
+  globalThis.fetch = async input => {
+    const url = new URL(String(input));
+    calls.push(url.pathname + url.search);
+    return Response.json([{ ...project, imageFileId: null, imageUrl: "https://images.example/huerta.jpg" }]);
+  };
+  try {
+    const files = await readProjectFiles(config, "token", "owner-a", "project-a", true);
+    assert.equal(files?.imageUrl, "https://images.example/huerta.jpg");
+    assert.deepEqual(files?.documents, []);
+    assert.equal(calls.length, 1);
+  } finally { globalThis.fetch = original; }
+});

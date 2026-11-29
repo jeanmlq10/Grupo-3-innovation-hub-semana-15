@@ -9,6 +9,7 @@ export type OwnRobleProject = {
   isDraft: boolean;
   audience: string;
   createdAt: string;
+  hasImage: boolean;
 };
 
 export class RobleProjectReadFailure extends Error {
@@ -47,6 +48,7 @@ export function ownProjectsFromResponse(value: unknown, userId: string): OwnRobl
       id, name, description: text(row.description), categories: categories(row.categories),
       isDraft: row.isDraft !== false && row.isDraft !== "false",
       audience: text(row.audience), createdAt: text(row.createdAt),
+      hasImage: Boolean(text(row.imageFileId) || text(row.imageUrl)),
     }];
   });
 }

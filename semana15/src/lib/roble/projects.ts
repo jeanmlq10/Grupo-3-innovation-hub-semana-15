@@ -5,6 +5,7 @@ export type PublishedProject = {
   categories: string[];
   createdByName: string | null;
   acceptedMembersCount: number;
+  hasImage: boolean;
 };
 
 type ExploreResult =
@@ -50,6 +51,7 @@ export function publishedProjectsFromResponse(value: unknown): PublishedProject[
       categories: categories(row.categories),
       createdByName: text(row.createdByName) || null,
       acceptedMembersCount: Number.isFinite(count) && count >= 0 ? count : 0,
+      hasImage: Boolean(text(row.imageFileId) || text(row.imageUrl)),
     }];
   });
 }
