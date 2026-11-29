@@ -20,9 +20,9 @@
 | Explorar, búsqueda y filtros | C | Web ya ofrece fecha, disponibilidad de tareas y miembros, rol, búsqueda y categoría. Verificar combinaciones y estados vacíos en navegador y contra Roble. |
 | Detalle de proyecto, portada y documentos | C | Web consulta portada y documentos, y el creador puede subir portada, adjuntar hasta tres documentos y eliminarlos. Verificar URLs firmadas, vencimiento, permisos creador/miembro/visitante, carga visual y archivos inexistentes en Roble vivo. Mantener contenido de tareas internas oculto para terceros. |
 | Crear proyecto, borrador y publicar | P | Web tiene asistente de 6 pasos y tareas públicas/internas. La subida de archivos está disponible después de guardar el proyecto. Falta probar la secuencia real de almacenamiento, publicación parcial, reintento idempotente y recuperación por ID. |
-| Mis proyectos, editar, eliminar | P | Web lista, edita, cambia estado y elimina lógicamente. Eliminar el bloqueo de edición cuando hay tareas internas solo después de soportar su lectura/escritura segura. Probar cupos ocupados, borrador privado, proyecto eliminado, URLs directas ajenas. |
+| Mis proyectos, editar, eliminar | C | Web lista, edita, cambia estado y elimina lógicamente. Ya permite leer y editar tareas internas; una tarea interna guardada no se puede eliminar desde el asistente por seguridad de datos, pero sí se puede quitar antes de guardarla. Probar cupos ocupados, borrador privado, proyecto eliminado y URLs directas ajenas. |
 | Solicitudes de rol/tarea y decisiones | C | Recorrer postulante B y creador A: enviar, impedir duplicado, aceptar, rechazar, cupos, miembro, avisos y sincronización móvil. Probar solicitud vencida y dos decisiones simultáneas. |
-| Tareas y asignaciones | P | Web cambia estado y muestra contenido interno al creador o integrante verificado, tras comprobar `project_members`; el catálogo público no lo recibe. Aún falta comprobarlo en Roble vivo y revisar si el flujo móvil permite asignar/desasignar integrantes desde la vista web. |
+| Tareas y asignaciones | C | Web cambia estado y muestra contenido interno al creador o integrante verificado, tras comprobar `project_members`; el catálogo público no lo recibe. En móvil no hay una acción independiente para asignar/desasignar: aceptar una solicitud de tarea crea la pertenencia. Falta comprobarlo en Roble vivo. |
 | Comentarios, respuestas y seguimiento | C | Verificar crear, responder, seguir/dejar de seguir, autoría, orden, recarga y enlaces al proyecto/perfil. Ocultar actividad de proyectos privados según permisos reales. |
 | Notificaciones | C | Web ofrece categorías/filtros rápidos, marcar todas las visibles y navegación contextual. Verificar preferencias, contador, lectura cruzada y enlaces a solicitud, comentario, tarea o chat en Roble vivo. |
 | Recordatorios automáticos | X | Móvil solo define el tipo; no hay generador programado. Especificar job, deduplicación y horario; no presentarlo como existente. No bloquear la demo principal si no es requisito. |
@@ -31,7 +31,7 @@
 | Navegación y aspecto | P | Revisar rutas antiguas de demostración para que ninguna navegación real termine allí. Comparar con pantallas móviles y marca oficial en anchos 390, 768 y 1440 px; revisar teclado, foco, estados de carga/error/vacío, contraste, etiquetas y scroll. |
 | Fiabilidad de Roble | P | Verificar 401, 403, 404, 429, 5xx, timeouts, token expirado y operación parcialmente escrita. No cerrar sesión ante error de lectura. Evitar reintentos de mutaciones sin comprobar filas; documentar recuperación. |
 | Permisos y despliegue | X | Quitar `all:all` y permisos globales del rol común solo con plan compatible para ambos clientes. Aplicar autorización servidor para propietario, destinatario y miembro; probar acceso directo a API con A/B/anónimo. Sustituir sesión temporal dev y abrir endpoints productivos antes de desplegar. |
-| Calidad y entrega | P | Añadir E2E de navegador para 2–3 rutas críticas y ejecutar guion manual cruzado. CI actual prueba web, no valida Roble ni móvil; añadir comprobación móvil y build. Preparar evidencias y grabación sin datos sensibles. |
+| Calidad y entrega | P | Ejecutar el guion manual cruzado en navegador y móvil con Roble vivo. La CI valida lint, pruebas y build web, además de tipos, lint y pruebas móviles; no puede validar el contrato ni las cuentas reales. Preparar evidencias y grabación sin datos sensibles. |
 
 ## Avance registrado el 27 de noviembre
 
@@ -42,7 +42,7 @@
 - [x] Archivos: el creador puede subir portada y documentos desde el detalle de un proyecto guardado, y eliminar documentos propios. La web usa la secuencia de URL firmada, subida, confirmación y metadatos de Roble, con límites de tamaño, formato y cantidad; limpia el objeto si falla una etapa intermedia. Pendiente probar contra almacenamiento real y la recuperación de enlaces vencidos.
 - [x] Las fichas públicas y propias, la edición de proyectos, las postulaciones y la trayectoria muestran el estado 403/429 cuando corresponde y permiten reintentar la lectura sin reiniciar la sesión.
 - [x] Las tareas «solo equipo» se leen desde `project_task_private` en la ficha publicada únicamente después de confirmar que la cuenta es creadora o integrante registrado por el creador. Las otras cuentas no consultan la tabla privada ni reciben ese contenido.
-- [x] Verificación local tras estos cambios: ESLint, 78 pruebas web y build de Next.js pasan. Esto verifica código y respuestas simuladas, no el contrato vivo de Roble ni el recorrido en navegador.
+- [x] Verificación local tras estos cambios: lint web y móvil, 78 pruebas web, 76 pruebas móviles, tipos móviles y build de Next.js pasan. La CI incorpora ambas aplicaciones. El smoke HTTP devuelve 200 en las rutas principales y 401 en cuatro API privadas sin sesión. Esto verifica código y respuestas simuladas, no el contrato vivo de Roble ni las interacciones del navegador.
 - [ ] Siguiente puerta: ejecutar el recorrido E2E con dos cuentas en Roble y móvil, registrar fallos reproducibles y corregirlos. Priorizar estabilidad de sesión, creación/publicación, postulaciones y aislamiento A/B.
 
 ## Orden de ejecución para llegar al lunes
@@ -50,7 +50,7 @@
 ### Viernes 27 · inventario y base estable
 
 - Congelar una rama de trabajo y registrar versión de web, móvil y contrato. Hacer respaldo de configuración de Roble antes de tocar permisos o tablas.
-- Ejecutar `npm run lint`, `npm test`, `npm run build`, `npm run mobile:check` y `npm --prefix mobile run test:ci`; separar fallos de código, entorno y red. Lint, 59 pruebas web, build, `mobile:check` y 76 pruebas móviles pasaron en la revisión de hoy; falta el E2E real.
+- Ejecutar `npm run lint`, `npm test`, `npm run build`, `npm run mobile:check`, `npm --prefix mobile run lint` y `npm --prefix mobile run test:ci`; separar fallos de código, entorno y red. Falta el E2E real.
 - Preparar A/B, un proyecto de prueba desechable y un registro de evidencia. Verificar tablas/columnas actuales (`user_profiles`, `direct_messages`, `project_task_private`, `project_attachments`, `imageFileId`, `deletedAt`) sin alterar datos reales. El documento móvil dice que su migración de 10 nov está aplicada; se debe confirmar en el contrato usado hoy.
 - Corregir primero fallos visibles del camino de demo: entrada tras login, sesión entre vistas, listas reales, detalles y mensajes. Un error reproducible tiene prioridad sobre paridad cosmética.
 

@@ -95,6 +95,7 @@ npm run lint
 npm test
 npm run build
 npm run mobile:check
+npm --prefix mobile run lint
 npm --prefix mobile run test:ci
 ```
 
@@ -116,4 +117,4 @@ La [prueba E2E manual](semana15/docs/E2E_MANUAL_ROBLE.md) describe cómo comprob
 - `semana15/tests/`: pruebas de flujos, acceso y contrato.
 - `semana15/docs/`: [plan de migración](semana15/docs/MIGRACION_WEB.md), [prototipo visual](semana15/docs/disenos-web.html), [evidencias](semana15/docs/EVIDENCIAS_FLUJOS_WEB.md) y guías de prueba.
 
-La integración continua ejecuta lint, pruebas y compilación de la web en cada push y pull request.
+La integración continua ejecuta lint, pruebas y compilación de la web; también verifica tipos, lint y pruebas de la app móvil en cada push y pull request.
