@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 
 export type Trajectory = {
-  summary: { projectsCreated: number; projectsCompleted: number; tasksAssigned: number; tasksCompleted: number; participations: number; comments: number; requestsSent: number; requestsAccepted: number; collaboration: number; fulfillment: number | null; quality: number | null };
+  summary: { projectsCreated: number; projectsCompleted: number; tasksAssigned: number; tasksCompleted: number; participations: number; comments: number; requestsSent: number; requestsAccepted: number; activeProjects: number; publications: number; commitment: "newcomer" | "low" | "medium" | "high"; collaboration: number | null; fulfillment: number | null; quality: number | null };
   entries: { id: string; date: string; text: string; href: string }[];
 };
 export function useOwnTrajectory() {

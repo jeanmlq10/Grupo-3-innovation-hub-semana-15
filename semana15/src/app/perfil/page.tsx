@@ -6,10 +6,12 @@ import { AppShell } from "@/components/AppShell";
 import { Icon } from "@/components/Icon";
 import { ProfileAvatar } from "@/components/ProfileAvatar";
 import { RobleReadError } from "@/components/RobleReadError";
+import type { Trajectory } from "@/lib/roble/use-own-trajectory";
 
 type Profile = { name: string; username: string; bio: string; career: string; avatarIcon: string } | null;
-type Summary = { profile: Profile; stats: { projectsCreated: number; participations: number } };
+type Summary = { profile: Profile; stats: Trajectory["summary"] };
 type Identity = { userId: string; name: string; email: string };
+const commitmentLabels = { newcomer: "Nuevo", low: "Bajo", medium: "Medio", high: "Alto" };
 
 export default function ProfilePage() {
   const [identity, setIdentity] = useState<Identity | null>(null);
@@ -33,8 +35,22 @@ export default function ProfilePage() {
     return () => { active = false; };
   }, [attempt]);
 
-  const profile = summary?.profile;
+  const profile = summary?.profile, stats = summary?.stats;
   const name = profile?.name || identity?.name || "Tu perfil";
+  const commitment = stats ? commitmentLabels[stats.commitment] : "Nuevo";
+  const role = stats?.projectsCreated ? "Creador/a de proyectos" : stats?.participations ? "Colaborador/a" : profile?.career || "Nuevo en Proyéctate";
+  const indicators = stats ? [
+    { icon: "folder" as const, value: stats.projectsCompleted, label: "Proyectos completados" },
+    { icon: "check" as const, value: stats.tasksCompleted, label: "Tareas completadas" },
+    { icon: "user" as const, value: stats.participations, label: "Participaciones en proyectos" },
+    { icon: "clock" as const, value: commitment, label: "Compromiso en la plataforma" },
+  ] : [];
+  const performance = stats ? [
+    { label: "Colaboración", value: stats.collaboration },
+    { label: "Cumplimiento", value: stats.fulfillment },
+    { label: "Calidad de aportes", value: stats.quality },
+  ] : [];
+
   return <AppShell><header className="topbar"><div className="page-intro"><h1>Perfil</h1><p>Tu información compartida con la app móvil</p></div></header>
     {status === "loading" && <div className="empty-panel" role="status"><h2>Consultando tu perfil en Roble…</h2></div>}
     {status === "signed-out" && <div className="empty-panel"><h2>Inicia sesión para ver tu perfil</h2><Link className="solid-action" href="/login">Iniciar sesión</Link></div>}
@@ -43,8 +59,12 @@ export default function ProfilePage() {
       <section className="surface-panel profile-card"><ProfileAvatar name={name} avatarIcon={profile?.avatarIcon || "sprout"} /><h2>{name}</h2>
         {profile?.username && <p>@{profile.username}</p>}{profile?.career && <p>{profile.career}</p>}{profile?.bio && <p>{profile.bio}</p>}
         {!profile && <p>Completa tu perfil para mostrar más información.</p>}
-        <Link className="outline-action" href="/perfil/editar"><Icon name="user" size={17} /> Editar perfil</Link></section>
+        <div className="profile-badges"><span>{role}</span><span>Compromiso: {commitment}</span><span>Activo en {stats?.activeProjects ?? 0} {(stats?.activeProjects ?? 0) === 1 ? "proyecto" : "proyectos"}</span></div>
+        <Link className="outline-action" href="/perfil/editar"><Icon name="edit" size={17} /> Editar perfil</Link></section>
       <nav className="profile-menu" aria-label="Opciones de perfil"><Link href="/mis-proyectos/roble"><Icon name="folder" />Mis proyectos<span>›</span></Link><Link href="/postulaciones/roble"><Icon name="clock" />Mis postulaciones<span>›</span></Link><Link href="/mensajes"><Icon name="chat" />Mensajes<span>›</span></Link><Link href="/notificaciones/roble"><Icon name="bell" />Notificaciones<span>›</span></Link><Link href="/perfil/ajustes"><Icon name="shield" />Configuración<span>›</span></Link><Link href="/cuenta"><Icon name="user" />Mi cuenta de Roble<span>›</span></Link></nav>
-    </div><section><div className="section-heading"><h2>Resumen de trayectoria</h2><Link href="/perfil/trayectoria">Ver más ›</Link></div><div className="stats-grid"><div className="stat-card"><Icon name="folder" /><strong>{summary.stats.projectsCreated}</strong><span>Proyectos publicados</span></div><div className="stat-card"><Icon name="user" /><strong>{summary.stats.participations}</strong><span>Participaciones</span></div></div><p className="profile-muted">Datos consultados en Roble para tu cuenta.</p></section></div>}
+    </div><div className="profile-summary"><section><div className="section-heading"><h2>Resumen de trayectoria</h2><Link href="/perfil/trayectoria">Ver más ›</Link></div><div className="stats-grid">{indicators.map(item => <div className="stat-card" key={item.label}><Icon name={item.icon} /><strong>{item.value}</strong><span>{item.label}</span></div>)}</div></section>
+      <section className="profile-performance"><div className="section-heading"><h2>Desempeño</h2></div>{performance.map(item => <div className="performance-row" key={item.label}><span>{item.label}</span><div className="performance-track" role="progressbar" aria-label={item.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={item.value === null ? undefined : Math.round(item.value * 100)}><i style={{ width: `${Math.round((item.value ?? 0) * 100)}%` }} /></div><b>{item.value === null ? "—" : `${Math.round(item.value * 100)}%`}</b></div>)}</section>
+      <Link className="profile-participations" href="/perfil/trayectoria">Proyectos en los que he participado ({stats?.participations ?? 0}) ›</Link>
+    </div></div>}
   </AppShell>;
 }
