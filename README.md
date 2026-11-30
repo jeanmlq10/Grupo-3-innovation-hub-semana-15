@@ -6,12 +6,15 @@ Proyéctate reúne ideas y personas para crear proyectos universitarios. Este re
 
 [Ver la demo de los cambios de Flutter a React Native en YouTube](https://youtu.be/9NJa4Hqf84k).
 
+La [carpeta de entrega final](entrega%20final/README.md) reúne la pieza de comunicación, el protocolo del curso y el estado de los entregables, con un espacio reservado para el vídeo final.
+
 ## Organización del repositorio
 
 ```text
 .
 ├── README.md                 # Guía general del proyecto
 ├── .github/workflows/ci.yml # Integración continua de GitHub
+├── entrega final/            # Material y guía de la entrega final
 └── semana15/
     ├── src/                  # Web Next.js
     ├── mobile/               # App Expo / React Native
