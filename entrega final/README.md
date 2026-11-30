@@ -11,7 +11,7 @@ Proyéctate es un ecosistema web y móvil para que estudiantes de la Universidad
 
 ## Vídeo final
 
-**Enlace al vídeo final (máximo 7 minutos):** _Pendiente de agregar cuando el equipo envíe la URL definitiva._
+**Enlace al vídeo final (máximo 7 minutos):** [Ver vídeo final de Proyéctate](https://youtu.be/Hy764JfqOt4).
 
 El [vídeo de la migración Flutter → React Native](https://youtu.be/9NJa4Hqf84k) ya enlazado en el README principal es una evidencia anterior. Se mantiene separado del vídeo final solicitado por este protocolo.
 
@@ -43,7 +43,7 @@ La web y la app móvil son **clientes distintos** que comparten datos en Roble. 
 | Requisito del protocolo | Material y estado en este repositorio |
 | --- | --- |
 | Prototipos de alta fidelidad con interacciones clave | Prototipo, wireframes y clientes ejecutables citados arriba. Conviene mostrar las interacciones en vivo durante la sustentación. |
-| Vídeo de máximo 7 minutos: situación de uso con siete tareas y validación | **Pendiente** el enlace final. El protocolo adjunto no enumera cuáles son las siete tareas; el equipo debe contrastar el guion con la rúbrica o el protocolo de validación correspondiente antes de grabar. |
+| Vídeo de máximo 7 minutos: situación de uso con siete tareas y validación | [Enlace al vídeo final](https://youtu.be/Hy764JfqOt4) incluido. El protocolo adjunto no enumera cuáles son las siete tareas; el equipo debe comprobar que el vídeo cubre esas tareas y la validación conforme a la rúbrica. |
 | Pieza de comunicación impresa y en PDF | PDF incluido aquí. La impresión y el montaje físico se gestionan fuera del repositorio. |
 | Protocolo de validación e informe de resultados | **Pendiente de incorporar** si el equipo dispone de esos documentos. El protocolo de entrega adjunto indica que son obligatorios, pero no contiene resultados de validación. |
 | Entrega digital y sustentación | El PDF del curso indica subir el material a Brightspace antes de las **7:00 a. m. del lunes 30 de noviembre de 2026** y comenzar la sustentación a las **8:45 a. m.** en LAE, Bloque K, primer piso. La presentación dura hasta **17 minutos**, incluido el vídeo. |

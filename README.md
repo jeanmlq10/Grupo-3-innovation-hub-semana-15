@@ -4,9 +4,11 @@ Proyéctate reúne ideas y personas para crear proyectos universitarios. Este re
 
 ## Video de la entrega
 
+[Ver el vídeo final de Proyéctate en YouTube](https://youtu.be/Hy764JfqOt4).
+
 [Ver la demo de los cambios de Flutter a React Native en YouTube](https://youtu.be/9NJa4Hqf84k).
 
-La [carpeta de entrega final](entrega%20final/README.md) reúne la pieza de comunicación, el protocolo del curso y el estado de los entregables, con un espacio reservado para el vídeo final.
+La [carpeta de entrega final](entrega%20final/README.md) reúne la pieza de comunicación, el protocolo del curso, el estado de los entregables y el enlace al vídeo final.
 
 ## Organización del repositorio
 
